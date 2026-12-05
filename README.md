@@ -94,6 +94,36 @@ Instead of relying on static mock lists or blind bulk emailing, AURA combines:
 
 ---
 
+## 📸 AURA — Application Screenshots
+
+Explore the AURA workspace and its intelligent business development capabilities.
+
+### 1. Workspace Dashboard
+![AURA Dashboard](screenshots/dashboard-overview.jpg)
+
+### 2. AI Chat Assistant
+![AURA AI Chat](screenshots/ai-chat-assistant.jpg)
+
+### 3. Opportunity Discovery — Crustdata
+![AURA Opportunity Discovery](screenshots/opportunity-discovery.jpg)
+
+### 4. Web Research — Olostep
+![AURA Web Research](screenshots/olostep-web-research.jpg)
+
+### 5. Prospect Database
+![AURA Prospect Database](screenshots/prospect-database.jpg)
+
+### 6. Gmail Outreach Workspace
+![AURA Gmail Outreach](screenshots/gmail-outreach-workspace.jpg)
+
+### 7. Integration Management
+![AURA Integrations](screenshots/integrations-status.jpg)
+
+### 8. Prospect Data Export
+![AURA Prospect Export](screenshots/prospect-data-export.jpg)
+
+---
+
 ## System Architecture
 
 ```mermaid
