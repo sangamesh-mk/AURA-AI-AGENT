@@ -6,6 +6,12 @@ Developed by **Sangamesh MK** · Powered by **Google Gemini (`gemini-4-hydrogen`
 
 ---
 
+## 🚀 Live Demo
+
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Launch%20AURA-orange?style=for-the-badge&logo=render)](https://aura-ai-agent-1.onrender.com)
+
+**Explore AURA:** Experience AI-powered opportunity discovery, company research, prospect management, and intelligent Gmail outreach.
+
 ## Table of Contents
 
 - [Overview](#overview)
