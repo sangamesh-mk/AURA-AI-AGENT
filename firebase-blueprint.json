@@ -1,0 +1,528 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Non-PII workspace profile, offered services, scoring weights, and starter-data flag for an authenticated user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "roleTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "businessName": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "services": {
+          "type": "array",
+          "description": "Bounded list of up to 25 offered service names."
+        },
+        "scoringWeights": {
+          "type": "object",
+          "description": "Custom 6-factor numeric scoring weights (0-100 each)."
+        },
+        "clearedSamples": {
+          "type": "boolean",
+          "description": "True once the user has removed starter sample prospects so they are not re-seeded."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "roleTitle",
+        "businessName",
+        "services",
+        "scoringWeights",
+        "clearedSamples",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProspectRecord": {
+      "title": "ProspectRecord",
+      "description": "Normalized B2B prospect record discovered via Crustdata, Olostep, or manual entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "normalizedDomain": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "industry": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "companySize": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "contacts": {
+          "type": "array",
+          "description": "Bounded list of up to 20 discovered contact maps."
+        },
+        "contactEmail": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "research": {
+          "type": "object",
+          "description": "Structured verifiedFacts, observedSignals, aiHypotheses, summary."
+        },
+        "opportunitySignals": {
+          "type": "array",
+          "description": "Bounded list of up to 30 signal strings."
+        },
+        "recommendedService": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "score": {
+          "type": "number"
+        },
+        "scoreBreakdown": {
+          "type": "object"
+        },
+        "confidenceLevel": {
+          "type": "string",
+          "enum": ["High", "Medium", "Low"]
+        },
+        "sourceUrls": {
+          "type": "array",
+          "description": "Bounded list of up to 30 preserved public source URLs."
+        },
+        "outreachStatus": {
+          "type": "string",
+          "enum": [
+            "NOT_CONTACTED",
+            "DRAFTED",
+            "APPROVED",
+            "SENT",
+            "FAILED",
+            "REPLY_RECEIVED",
+            "FOLLOW_UP_REQUIRED",
+            "FOLLOW_UP_SENT",
+            "CLOSED",
+            "NOT_INTERESTED"
+          ]
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "isSample": {
+          "type": "boolean"
+        },
+        "discoveredAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "companyName",
+        "website",
+        "normalizedDomain",
+        "country",
+        "location",
+        "industry",
+        "description",
+        "companySize",
+        "contacts",
+        "contactEmail",
+        "research",
+        "opportunitySignals",
+        "recommendedService",
+        "score",
+        "scoreBreakdown",
+        "confidenceLevel",
+        "sourceUrls",
+        "outreachStatus",
+        "notes",
+        "isSample",
+        "discoveredAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatSession": {
+      "title": "ChatSession",
+      "description": "Named persistent AI Chat conversation thread belonging to a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "preview": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "messageCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "preview",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Individual user or assistant turn within a persistent chat session.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "sessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"]
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24000
+        },
+        "toolCalls": {
+          "type": "array",
+          "description": "Bounded list of up to 20 tool execution records."
+        },
+        "plan": {
+          "type": "array",
+          "description": "Bounded list of up to 20 planning steps."
+        },
+        "approvalTaskId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "clientCreatedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "sessionId",
+        "role",
+        "content",
+        "toolCalls",
+        "plan",
+        "approvalTaskId",
+        "clientCreatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ActivityEntry": {
+      "title": "ActivityEntry",
+      "description": "Audit log entry for recent workspace activity.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "clientCreatedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "action",
+        "category",
+        "summary",
+        "clientCreatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OutreachDraft": {
+      "title": "OutreachDraft",
+      "description": "Per-user outreach draft, AI personalization metadata, and Gmail send tracking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "prospectId": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "recipientEmail": { "type": "string", "maxLength": 250 },
+        "cc": { "type": "string", "maxLength": 500 },
+        "bcc": { "type": "string", "maxLength": 500 },
+        "subject": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "body": { "type": "string", "minLength": 1, "maxLength": 24000 },
+        "bodyHtml": { "type": "string", "maxLength": 60000 },
+        "purpose": { "type": "string", "maxLength": 160 },
+        "tone": { "type": "string", "maxLength": 120 },
+        "length": { "type": "string", "enum": ["Short", "Medium", "Detailed", ""] },
+        "recommendedService": { "type": "string", "maxLength": 160 },
+        "personalizationExplanation": { "type": "string", "maxLength": 3000 },
+        "sources": { "type": "array" },
+        "attachments": { "type": "array" },
+        "gmailDraftId": { "type": "string", "maxLength": 200 },
+        "gmailMessageId": { "type": "string", "maxLength": 200 },
+        "gmailThreadId": { "type": "string", "maxLength": 200 },
+        "inReplyTo": { "type": "string", "maxLength": 500 },
+        "referencesHeader": { "type": "string", "maxLength": 1500 },
+        "status": { "type": "string", "enum": ["DRAFT", "APPROVED", "SENT", "FAILED"] },
+        "sentFromEmail": { "type": "string", "maxLength": 250 },
+        "sentAt": { "type": "string", "maxLength": 64 },
+        "errorMessage": { "type": "string", "maxLength": 1000 },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "prospectId",
+        "companyName",
+        "recipientEmail",
+        "cc",
+        "bcc",
+        "subject",
+        "body",
+        "bodyHtml",
+        "purpose",
+        "tone",
+        "length",
+        "recommendedService",
+        "personalizationExplanation",
+        "sources",
+        "attachments",
+        "gmailDraftId",
+        "gmailMessageId",
+        "gmailThreadId",
+        "inReplyTo",
+        "referencesHeader",
+        "status",
+        "sentFromEmail",
+        "sentAt",
+        "errorMessage",
+        "clientCreatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "FollowUp": {
+      "title": "FollowUp",
+      "description": "Scheduled follow-up record linked to a prospect and outreach email.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "prospectId": { "type": "string", "maxLength": 128 },
+        "draftId": { "type": "string", "maxLength": 128 },
+        "companyName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "recipientEmail": { "type": "string", "maxLength": 250 },
+        "gmailThreadId": { "type": "string", "maxLength": 200 },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "suggestedSubject": { "type": "string", "maxLength": 300 },
+        "suggestedBody": { "type": "string", "maxLength": 12000 },
+        "dueDate": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "SENT", "DISMISSED"] },
+        "clientCreatedAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "prospectId",
+        "draftId",
+        "companyName",
+        "recipientEmail",
+        "gmailThreadId",
+        "reason",
+        "suggestedSubject",
+        "suggestedBody",
+        "dueDate",
+        "status",
+        "clientCreatedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ProspectCommunication": {
+      "title": "ProspectCommunication",
+      "description": "Communication history event linked to a prospect.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "prospectId": { "type": "string", "maxLength": 128 },
+        "direction": { "type": "string", "enum": ["OUTBOUND", "INBOUND", "NOTE"] },
+        "subject": { "type": "string", "maxLength": 300 },
+        "snippet": { "type": "string", "maxLength": 1000 },
+        "fromEmail": { "type": "string", "maxLength": 250 },
+        "toEmail": { "type": "string", "maxLength": 250 },
+        "gmailMessageId": { "type": "string", "maxLength": 200 },
+        "gmailThreadId": { "type": "string", "maxLength": 200 },
+        "draftId": { "type": "string", "maxLength": 128 },
+        "status": { "type": "string", "maxLength": 80 },
+        "occurredAt": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "prospectId",
+        "direction",
+        "subject",
+        "snippet",
+        "fromEmail",
+        "toEmail",
+        "gmailMessageId",
+        "gmailThreadId",
+        "draftId",
+        "status",
+        "occurredAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Private user workspace settings, services, scoring weights, and sample-data state."
+    },
+    "/users/{userId}/prospects/{prospectId}": {
+      "schema": { "$ref": "#/entities/ProspectRecord" },
+      "description": "Persistent per-user prospect database records discovered via Crustdata, Olostep, or manual entry."
+    },
+    "/users/{userId}/chatSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/ChatSession" },
+      "description": "Persistent per-user AI Chat conversation threads."
+    },
+    "/users/{userId}/chatSessions/{sessionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Ordered user and assistant messages inside a persistent chat session."
+    },
+    "/users/{userId}/activity/{activityId}": {
+      "schema": { "$ref": "#/entities/ActivityEntry" },
+      "description": "Recent workspace activity log entries for the authenticated user."
+    },
+    "/users/{userId}/outreachDrafts/{draftId}": {
+      "schema": { "$ref": "#/entities/OutreachDraft" },
+      "description": "Persistent per-user outreach drafts and send status metadata."
+    },
+    "/users/{userId}/followUps/{followUpId}": {
+      "schema": { "$ref": "#/entities/FollowUp" },
+      "description": "Persistent per-user scheduled follow-ups linked to prospects."
+    },
+    "/users/{userId}/communications/{commId}": {
+      "schema": { "$ref": "#/entities/ProspectCommunication" },
+      "description": "Persistent per-user prospect outreach communication history."
+    }
+  }
+}

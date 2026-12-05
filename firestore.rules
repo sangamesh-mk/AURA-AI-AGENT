@@ -1,0 +1,722 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Global Safety Net: Default deny all unmatched paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global Hardened Primitives ----
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidWeights(w) {
+      return w is map
+        && w.keys().hasAll([
+          'serviceRelevance',
+          'industryFit',
+          'profileCompleteness',
+          'opportunityEvidence',
+          'contactAvailability',
+          'researchConfidence'
+        ])
+        && w.keys().hasOnly([
+          'serviceRelevance',
+          'industryFit',
+          'profileCompleteness',
+          'opportunityEvidence',
+          'contactAvailability',
+          'researchConfidence'
+        ])
+        && w.serviceRelevance is number && w.serviceRelevance >= 0 && w.serviceRelevance <= 100
+        && w.industryFit is number && w.industryFit >= 0 && w.industryFit <= 100
+        && w.profileCompleteness is number && w.profileCompleteness >= 0 && w.profileCompleteness <= 100
+        && w.opportunityEvidence is number && w.opportunityEvidence >= 0 && w.opportunityEvidence <= 100
+        && w.contactAvailability is number && w.contactAvailability >= 0 && w.contactAvailability <= 100
+        && w.researchConfidence is number && w.researchConfidence >= 0 && w.researchConfidence <= 100;
+    }
+
+    function isValidResearch(r) {
+      return r is map
+        && r.keys().hasAll(['verifiedFacts', 'observedSignals', 'aiHypotheses', 'summary'])
+        && r.keys().hasOnly(['verifiedFacts', 'observedSignals', 'aiHypotheses', 'summary'])
+        && r.summary is string && r.summary.size() <= 4000
+        && r.verifiedFacts is list && r.verifiedFacts.size() <= 30
+        && (r.verifiedFacts.size() == 0 || r.verifiedFacts[0] is string)
+        && r.observedSignals is list && r.observedSignals.size() <= 30
+        && (r.observedSignals.size() == 0 || r.observedSignals[0] is string)
+        && r.aiHypotheses is list && r.aiHypotheses.size() <= 30
+        && (r.aiHypotheses.size() == 0 || r.aiHypotheses[0] is string);
+    }
+
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'name',
+          'roleTitle',
+          'businessName',
+          'services',
+          'scoringWeights',
+          'clearedSamples',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'name',
+          'roleTitle',
+          'businessName',
+          'services',
+          'scoringWeights',
+          'clearedSamples',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.roleTitle is string && data.roleTitle.size() <= 120
+        && data.businessName is string && data.businessName.size() <= 140
+        && data.services is list && data.services.size() >= 1 && data.services.size() <= 25
+        && data.services[0] is string
+        && isValidWeights(data.scoringWeights)
+        && data.clearedSamples is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProspect(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'companyName',
+          'website',
+          'normalizedDomain',
+          'country',
+          'location',
+          'industry',
+          'description',
+          'companySize',
+          'contacts',
+          'contactEmail',
+          'research',
+          'opportunitySignals',
+          'recommendedService',
+          'score',
+          'scoreBreakdown',
+          'confidenceLevel',
+          'sourceUrls',
+          'outreachStatus',
+          'notes',
+          'isSample',
+          'discoveredAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'companyName',
+          'website',
+          'normalizedDomain',
+          'country',
+          'location',
+          'industry',
+          'description',
+          'companySize',
+          'contacts',
+          'contactEmail',
+          'research',
+          'opportunitySignals',
+          'recommendedService',
+          'score',
+          'scoreBreakdown',
+          'confidenceLevel',
+          'sourceUrls',
+          'outreachStatus',
+          'notes',
+          'isSample',
+          'discoveredAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 200
+        && data.website is string && data.website.size() <= 500
+        && data.normalizedDomain is string && data.normalizedDomain.size() <= 200
+        && data.country is string && data.country.size() <= 100
+        && data.location is string && data.location.size() <= 200
+        && data.industry is string && data.industry.size() <= 120
+        && data.description is string && data.description.size() <= 4000
+        && data.companySize is string && data.companySize.size() <= 80
+        && data.contacts is list && data.contacts.size() <= 20
+        && (data.contacts.size() == 0 || data.contacts[0] is map)
+        && data.contactEmail is string && data.contactEmail.size() <= 250
+        && isValidResearch(data.research)
+        && data.opportunitySignals is list && data.opportunitySignals.size() <= 30
+        && (data.opportunitySignals.size() == 0 || data.opportunitySignals[0] is string)
+        && data.recommendedService is string && data.recommendedService.size() <= 120
+        && data.score is number && data.score >= 0 && data.score <= 100
+        && data.scoreBreakdown is map
+        && data.confidenceLevel in ['High', 'Medium', 'Low']
+        && data.sourceUrls is list && data.sourceUrls.size() <= 30
+        && (data.sourceUrls.size() == 0 || data.sourceUrls[0] is string)
+        && data.outreachStatus in [
+          'NOT_CONTACTED',
+          'DRAFTED',
+          'APPROVED',
+          'SENT',
+          'FAILED',
+          'REPLY_RECEIVED',
+          'FOLLOW_UP_REQUIRED',
+          'FOLLOW_UP_SENT',
+          'CLOSED',
+          'NOT_INTERESTED'
+        ]
+        && data.notes is string && data.notes.size() <= 5000
+        && data.isSample is bool
+        && data.discoveredAt is string && data.discoveredAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatSession(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'title',
+          'preview',
+          'messageCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'title',
+          'preview',
+          'messageCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.preview is string && data.preview.size() <= 300
+        && data.messageCount is int && data.messageCount >= 0 && data.messageCount <= 5000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, userId, sessionId) {
+      return data.keys().hasAll([
+          'userId',
+          'sessionId',
+          'role',
+          'content',
+          'toolCalls',
+          'plan',
+          'approvalTaskId',
+          'clientCreatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'sessionId',
+          'role',
+          'content',
+          'toolCalls',
+          'plan',
+          'approvalTaskId',
+          'clientCreatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.sessionId == sessionId
+        && data.role in ['user', 'assistant']
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 24000
+        && data.toolCalls is list && data.toolCalls.size() <= 20
+        && (data.toolCalls.size() == 0 || data.toolCalls[0] is map)
+        && data.plan is list && data.plan.size() <= 20
+        && (data.plan.size() == 0 || data.plan[0] is string)
+        && data.approvalTaskId is string && data.approvalTaskId.size() <= 128
+        && data.clientCreatedAt is string && data.clientCreatedAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidActivityEntry(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'action',
+          'category',
+          'summary',
+          'clientCreatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'action',
+          'category',
+          'summary',
+          'clientCreatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+        && data.clientCreatedAt is string && data.clientCreatedAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOutreachDraft(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'prospectId',
+          'companyName',
+          'recipientEmail',
+          'cc',
+          'bcc',
+          'subject',
+          'body',
+          'bodyHtml',
+          'purpose',
+          'tone',
+          'length',
+          'recommendedService',
+          'personalizationExplanation',
+          'sources',
+          'attachments',
+          'gmailDraftId',
+          'gmailMessageId',
+          'gmailThreadId',
+          'inReplyTo',
+          'referencesHeader',
+          'status',
+          'sentFromEmail',
+          'sentAt',
+          'errorMessage',
+          'clientCreatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'prospectId',
+          'companyName',
+          'recipientEmail',
+          'cc',
+          'bcc',
+          'subject',
+          'body',
+          'bodyHtml',
+          'purpose',
+          'tone',
+          'length',
+          'recommendedService',
+          'personalizationExplanation',
+          'sources',
+          'attachments',
+          'gmailDraftId',
+          'gmailMessageId',
+          'gmailThreadId',
+          'inReplyTo',
+          'referencesHeader',
+          'status',
+          'sentFromEmail',
+          'sentAt',
+          'errorMessage',
+          'clientCreatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.prospectId is string && data.prospectId.size() <= 128
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 200
+        && data.recipientEmail is string && data.recipientEmail.size() <= 250
+        && data.cc is string && data.cc.size() <= 500
+        && data.bcc is string && data.bcc.size() <= 500
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 300
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 24000
+        && data.bodyHtml is string && data.bodyHtml.size() <= 60000
+        && data.purpose is string && data.purpose.size() <= 160
+        && data.tone is string && data.tone.size() <= 120
+        && data.length in ['Short', 'Medium', 'Detailed', '']
+        && data.recommendedService is string && data.recommendedService.size() <= 160
+        && data.personalizationExplanation is string && data.personalizationExplanation.size() <= 3000
+        && data.sources is list && data.sources.size() <= 20
+        && (data.sources.size() == 0 || data.sources[0] is string)
+        && data.attachments is list && data.attachments.size() <= 5
+        && (data.attachments.size() == 0 || data.attachments[0] is map)
+        && data.gmailDraftId is string && data.gmailDraftId.size() <= 200
+        && data.gmailMessageId is string && data.gmailMessageId.size() <= 200
+        && data.gmailThreadId is string && data.gmailThreadId.size() <= 200
+        && data.inReplyTo is string && data.inReplyTo.size() <= 500
+        && data.referencesHeader is string && data.referencesHeader.size() <= 1500
+        && data.status in ['DRAFT', 'APPROVED', 'SENT', 'FAILED']
+        && data.sentFromEmail is string && data.sentFromEmail.size() <= 250
+        && data.sentAt is string && data.sentAt.size() <= 64
+        && data.errorMessage is string && data.errorMessage.size() <= 1000
+        && data.clientCreatedAt is string && data.clientCreatedAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFollowUp(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'prospectId',
+          'draftId',
+          'companyName',
+          'recipientEmail',
+          'gmailThreadId',
+          'reason',
+          'suggestedSubject',
+          'suggestedBody',
+          'dueDate',
+          'status',
+          'clientCreatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'prospectId',
+          'draftId',
+          'companyName',
+          'recipientEmail',
+          'gmailThreadId',
+          'reason',
+          'suggestedSubject',
+          'suggestedBody',
+          'dueDate',
+          'status',
+          'clientCreatedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.prospectId is string && data.prospectId.size() <= 128
+        && data.draftId is string && data.draftId.size() <= 128
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 200
+        && data.recipientEmail is string && data.recipientEmail.size() <= 250
+        && data.gmailThreadId is string && data.gmailThreadId.size() <= 200
+        && data.reason is string && data.reason.size() <= 1000
+        && data.suggestedSubject is string && data.suggestedSubject.size() <= 300
+        && data.suggestedBody is string && data.suggestedBody.size() <= 12000
+        && data.dueDate is string && data.dueDate.size() <= 64
+        && data.status in ['PENDING', 'APPROVED', 'SENT', 'DISMISSED']
+        && data.clientCreatedAt is string && data.clientCreatedAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunication(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'prospectId',
+          'direction',
+          'subject',
+          'snippet',
+          'fromEmail',
+          'toEmail',
+          'gmailMessageId',
+          'gmailThreadId',
+          'draftId',
+          'status',
+          'occurredAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'prospectId',
+          'direction',
+          'subject',
+          'snippet',
+          'fromEmail',
+          'toEmail',
+          'gmailMessageId',
+          'gmailThreadId',
+          'draftId',
+          'status',
+          'occurredAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && data.prospectId is string && data.prospectId.size() <= 128
+        && data.direction in ['OUTBOUND', 'INBOUND', 'NOTE']
+        && data.subject is string && data.subject.size() <= 300
+        && data.snippet is string && data.snippet.size() <= 1000
+        && data.fromEmail is string && data.fromEmail.size() <= 250
+        && data.toEmail is string && data.toEmail.size() <= 250
+        && data.gmailMessageId is string && data.gmailMessageId.size() <= 200
+        && data.gmailThreadId is string && data.gmailThreadId.size() <= 200
+        && data.draftId is string && data.draftId.size() <= 128
+        && data.status is string && data.status.size() <= 80
+        && data.occurredAt is string && data.occurredAt.size() <= 64
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Collection Match Rules ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name',
+            'roleTitle',
+            'businessName',
+            'services',
+            'scoringWeights',
+            'clearedSamples',
+            'updatedAt'
+          ])
+        );
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /prospects/{prospectId} {
+        allow get: if isValidId(userId) && isValidId(prospectId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(prospectId)
+          && isOwner(userId)
+          && isValidProspect(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(prospectId)
+          && isOwner(userId)
+          && isValidProspect(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'companyName',
+              'website',
+              'normalizedDomain',
+              'country',
+              'location',
+              'industry',
+              'description',
+              'companySize',
+              'contacts',
+              'contactEmail',
+              'research',
+              'opportunitySignals',
+              'recommendedService',
+              'score',
+              'scoreBreakdown',
+              'confidenceLevel',
+              'sourceUrls',
+              'outreachStatus',
+              'notes',
+              'isSample',
+              'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(prospectId) && isOwner(userId);
+      }
+
+      match /chatSessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidChatSession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidChatSession(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'preview',
+              'messageCount',
+              'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+
+        match /messages/{messageId} {
+          allow get: if isValidId(userId) && isValidId(sessionId) && isValidId(messageId) && isOwner(userId);
+          allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+          allow create: if isValidId(userId)
+            && isValidId(sessionId)
+            && isValidId(messageId)
+            && isOwner(userId)
+            && isValidChatMessage(incoming(), userId, sessionId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && existsAfter(/databases/$(database)/documents/users/$(userId)/chatSessions/$(sessionId));
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(sessionId) && isValidId(messageId) && isOwner(userId);
+        }
+      }
+
+      match /activity/{activityId} {
+        allow get: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(activityId)
+          && isOwner(userId)
+          && isValidActivityEntry(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+      }
+
+      match /outreachDrafts/{draftId} {
+        allow get: if isValidId(userId) && isValidId(draftId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(draftId)
+          && isOwner(userId)
+          && isValidOutreachDraft(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(draftId)
+          && isOwner(userId)
+          && isValidOutreachDraft(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'prospectId',
+              'companyName',
+              'recipientEmail',
+              'cc',
+              'bcc',
+              'subject',
+              'body',
+              'bodyHtml',
+              'purpose',
+              'tone',
+              'length',
+              'recommendedService',
+              'personalizationExplanation',
+              'sources',
+              'attachments',
+              'gmailDraftId',
+              'gmailMessageId',
+              'gmailThreadId',
+              'inReplyTo',
+              'referencesHeader',
+              'status',
+              'sentFromEmail',
+              'sentAt',
+              'errorMessage',
+              'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(draftId) && isOwner(userId);
+      }
+
+      match /followUps/{followUpId} {
+        allow get: if isValidId(userId) && isValidId(followUpId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(followUpId)
+          && isOwner(userId)
+          && isValidFollowUp(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(followUpId)
+          && isOwner(userId)
+          && isValidFollowUp(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'prospectId',
+              'draftId',
+              'companyName',
+              'recipientEmail',
+              'gmailThreadId',
+              'reason',
+              'suggestedSubject',
+              'suggestedBody',
+              'dueDate',
+              'status',
+              'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(followUpId) && isOwner(userId);
+      }
+
+      match /communications/{commId} {
+        allow get: if isValidId(userId) && isValidId(commId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(commId)
+          && isOwner(userId)
+          && isValidCommunication(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && existsAfter(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(commId) && isOwner(userId);
+      }
+    }
+  }
+}
